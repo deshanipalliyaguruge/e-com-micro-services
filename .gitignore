@@ -1,0 +1,9 @@
+**/target/
+**/node_modules/
+Frontend/dist/
+.idea/
+.vscode/
+*.iml
+.env
+.m2/
+.docker-local/

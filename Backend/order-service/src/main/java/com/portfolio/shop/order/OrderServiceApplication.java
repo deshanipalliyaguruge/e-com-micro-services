@@ -1,0 +1,2 @@
+package com.portfolio.shop.order;import org.springframework.boot.*;import org.springframework.boot.autoconfigure.*;import org.springframework.cloud.client.loadbalancer.LoadBalanced;import org.springframework.context.annotation.*;import org.springframework.web.client.RestClient;
+@SpringBootApplication public class OrderServiceApplication{public static void main(String[]a){SpringApplication.run(OrderServiceApplication.class,a);}@Bean @LoadBalanced RestClient.Builder restClient(){return RestClient.builder();}}

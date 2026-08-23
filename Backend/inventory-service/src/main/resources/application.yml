@@ -1,0 +1,22 @@
+server.port: 8083
+spring:
+  application.name: inventory-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5435/inventory}
+    username: ${DB_USER:shop}
+    password: ${DB_PASSWORD:shop}
+  jpa:
+    hibernate.ddl-auto: validate
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.portfolio.shop.inventory.OrderCreated
+    producer.value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+eureka.client.service-url.defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+management.endpoints.web.exposure.include: health,info

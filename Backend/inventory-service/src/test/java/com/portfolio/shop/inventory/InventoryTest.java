@@ -1,0 +1,3 @@
+package com.portfolio.shop.inventory;
+import static org.junit.jupiter.api.Assertions.*;import java.lang.reflect.Field;import org.junit.jupiter.api.Test;
+class InventoryTest{@Test void reservationNeverMakesStockNegative()throws Exception{Inventory stock=new Inventory();set(stock,"productId",1L);set(stock,"quantity",2);assertFalse(stock.reserve(3));assertEquals(2,stock.getQuantity());assertTrue(stock.reserve(2));assertEquals(0,stock.getQuantity());}@Test void rejectsInvalidQuantity(){Inventory stock=new Inventory();assertFalse(stock.reserve(0));}private void set(Object target,String field,Object value)throws Exception{Field f=target.getClass().getDeclaredField(field);f.setAccessible(true);f.set(target,value);}}

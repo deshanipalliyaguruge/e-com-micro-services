@@ -1,0 +1,3 @@
+package com.portfolio.shop.order;
+import static org.junit.jupiter.api.Assertions.*;import java.math.BigDecimal;import org.junit.jupiter.api.Test;
+class CustomerOrderTest{@Test void calculatesTrustedOrderTotal(){CustomerOrder order=new CustomerOrder(7L);order.add(1L,"Keyboard",2,new BigDecimal("49.95"));order.add(2L,"Mouse",1,new BigDecimal("20.00"));assertEquals(new BigDecimal("119.90"),order.getTotal());assertEquals("PENDING",order.getStatus());}@Test void appliesInventoryOutcome(){CustomerOrder order=new CustomerOrder(7L);order.result(false,"Out of stock");assertEquals("REJECTED",order.getStatus());assertEquals("Out of stock",order.getFailureReason());}}

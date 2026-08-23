@@ -1,0 +1,2 @@
+package com.portfolio.shop.inventory;import org.springframework.web.bind.annotation.*;import org.springframework.web.server.ResponseStatusException;import org.springframework.http.HttpStatus;
+@RestController @RequestMapping("/api/inventory")class InventoryController{private final InventoryRepository repo;InventoryController(InventoryRepository r){repo=r;}@GetMapping("/{productId}")Inventory get(@PathVariable Long productId){return repo.findById(productId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Inventory not found"));}}

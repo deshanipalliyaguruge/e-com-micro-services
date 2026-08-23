@@ -1,0 +1,2 @@
+package com.portfolio.shop.inventory;import jakarta.persistence.*;
+@Entity @Table(name="inventory") public class Inventory{@Id private Long productId;@Column(nullable=false)private int quantity;@Version private long version;protected Inventory(){}public Long getProductId(){return productId;}public int getQuantity(){return quantity;}boolean reserve(int amount){if(amount<1||quantity<amount)return false;quantity-=amount;return true;}}

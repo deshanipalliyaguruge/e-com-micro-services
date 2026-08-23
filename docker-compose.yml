@@ -1,0 +1,68 @@
+name: nova-shop
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  environment: &common-env
+    EUREKA_URL: http://discovery-server:8761/eureka/
+    KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    DB_USER: shop
+    DB_PASSWORD: shop
+    JWT_SECRET: ${JWT_SECRET:-change-this-development-secret-key-at-least-32-bytes}
+  depends_on:
+    discovery-server: {condition: service_healthy}
+    postgres: {condition: service_healthy}
+    kafka: {condition: service_healthy}
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: shop, POSTGRES_PASSWORD: shop, POSTGRES_DB: postgres}
+    volumes: [postgres-data:/var/lib/postgresql/data, ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro]
+    ports: ["5432:5432"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U shop"], interval: 5s, timeout: 5s, retries: 15}
+  kafka:
+    image: confluentinc/cp-kafka:7.7.1
+    hostname: kafka
+    ports: ["9092:9092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092,CONTROLLER://0.0.0.0:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    healthcheck: {test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:29092 --list"], interval: 8s, timeout: 8s, retries: 15}
+  discovery-server:
+    build: {context: ./Backend, args: {SERVICE: discovery-server}}
+    ports: ["8761:8761"]
+    healthcheck: {test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health | grep UP"], interval: 8s, timeout: 5s, retries: 20}
+  user-service:
+    <<: *service-defaults
+    build: {context: ./Backend, args: {SERVICE: user-service}}
+    environment: {<<: *common-env, DB_URL: jdbc:postgresql://postgres:5432/users, ADMIN_EMAIL: "${ADMIN_EMAIL:-admin@shop.dev}", ADMIN_PASSWORD: "${ADMIN_PASSWORD:-Admin123!}"}
+  product-service:
+    <<: *service-defaults
+    build: {context: ./Backend, args: {SERVICE: product-service}}
+    environment: {<<: *common-env, DB_URL: jdbc:postgresql://postgres:5432/products}
+  inventory-service:
+    <<: *service-defaults
+    build: {context: ./Backend, args: {SERVICE: inventory-service}}
+    environment: {<<: *common-env, DB_URL: jdbc:postgresql://postgres:5432/inventory}
+  order-service:
+    <<: *service-defaults
+    build: {context: ./Backend, args: {SERVICE: order-service}}
+    environment: {<<: *common-env, DB_URL: jdbc:postgresql://postgres:5432/orders}
+  api-gateway:
+    build: {context: ./Backend, args: {SERVICE: api-gateway}}
+    restart: unless-stopped
+    environment: {EUREKA_URL: http://discovery-server:8761/eureka/, FRONTEND_URL: http://localhost:5173}
+    ports: ["8080:8080"]
+    depends_on: {discovery-server: {condition: service_healthy}}
+  frontend:
+    build: {context: ./Frontend, args: {VITE_API_URL: http://localhost:8080}}
+    ports: ["5173:80"]
+    depends_on: [api-gateway]
+volumes:
+  postgres-data:

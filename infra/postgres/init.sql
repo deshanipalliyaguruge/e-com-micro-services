@@ -1,0 +1,4 @@
+CREATE DATABASE users;
+CREATE DATABASE products;
+CREATE DATABASE inventory;
+CREATE DATABASE orders;
